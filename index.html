@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operation Stockwerk – VR</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14150f">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #14150f; overflow: hidden; font-family: Arial, Helvetica, sans-serif; color: #eee6d2; }
+  #app canvas { display: block; }
+  #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 5;
+    background: radial-gradient(ellipse at 50% 30%, rgba(150,80,30,.35), transparent 60%), linear-gradient(#1b1c16 0%, #0d0e0a 100%); }
+  #overlay.hidden { display: none; }
+  #overlay .bg { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .45; }
+  .card { position: relative; max-width: 620px; padding: 34px 38px; background: rgba(12,13,10,.82); border: 2px solid #ffb347; border-radius: 18px; box-shadow: 0 20px 80px rgba(0,0,0,.6); }
+  h1 { margin: 0; font-family: "Arial Black", Impact, sans-serif; font-size: 44px; letter-spacing: 1px; }
+  .sub { color: #ffb347; font-weight: bold; margin: 6px 0 22px; letter-spacing: 2px; }
+  button { font: bold 20px Arial; padding: 16px 22px; border-radius: 10px; border: 0; cursor: pointer; margin: 6px 8px 6px 0; }
+  #btnVR { background: #ffb347; color: #14150f; min-width: 240px; }
+  #btnVR:disabled { background: #555; color: #aaa; cursor: default; }
+  #btnPreview, #btnQuality { background: #2c2e24; color: #eee6d2; border: 1px solid #555; }
+  ul { padding-left: 20px; line-height: 1.55; color: #cfc8b6; font-size: 15px; }
+  .small { font-size: 13px; color: #9a937f; margin-top: 14px; }
+  #best { color: #9dff8a; font-weight: bold; margin-top: 8px; }
+  #crosshair { display: none; position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #ff3a2a; box-shadow: 0 0 6px #ff3a2a; z-index: 4; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="crosshair"></div>
+<div id="overlay">
+  <div class="bg" id="keyart"></div>
+  <div class="card">
+    <h1>OPERATION STOCKWERK</h1>
+    <div class="sub">VR-HÄUSERKAMPF · META QUEST</div>
+    <button id="btnVR" disabled>Prüfe VR …</button>
+    <button id="btnPreview">Am PC testen</button>
+    <button id="btnQuality">Grafik: normal</button>
+    <div id="best"></div>
+    <ul>
+      <li><b>Linker Stick</b> gehen · <b>rechter Stick</b> drehen (30°-Schritte)</li>
+      <li><b>Rechter Abzug</b> schießen · <b>A / X</b> nachladen · <b>B / Y</b> Laser an/aus</li>
+      <li><b>Linke Grifftaste</b> halten = Granate in der Hand, Arm schwingen und loslassen = werfen</li>
+      <li>Du kannst dich auch real ducken und um Ecken lehnen. Spiele im Stehen mit freier Fläche.</li>
+      <li>PC-Test: WASD + Maus, Klick schießen, Rechtsklick Granate, R nachladen, Leertaste bestätigen</li>
+    </ul>
+    <div class="small">Tipp: Im Quest-Browser über „Installieren“ bzw. „Zur Bibliothek hinzufügen“ als App speichern. Danach läuft das Spiel auch offline.</div>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+<script type="module" src="game.js"></script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  fetch('keyart.jpg', { method: 'HEAD' }).then(r => { if (r.ok) document.getElementById('keyart').style.backgroundImage = 'url(keyart.jpg)'; }).catch(() => {});
+</script>
+</body>
+</html>
