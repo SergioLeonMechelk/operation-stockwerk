@@ -319,6 +319,7 @@ loadHF('sandbag', M.sandbag, { nScale: 1.4 });
 loadHF('sandbag', M.uniform, { color: 0x6a7350, nScale: 1.2 });
 loadHF('sandbag', M.uniformDark, { color: 0x3e4232, nScale: 1.2 });
 loadHF('metal', M.heavy, { color: 0x9aa0a8 });
+loadHF('metal', M.gun, { color: 0x4a4c50, nScale: 0.5 });
 
 // ---------------- Level-Geometrie ----------------
 class GB {

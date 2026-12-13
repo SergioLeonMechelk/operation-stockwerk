@@ -15,3 +15,4 @@ Alle Grafiken und Sounds werden prozedural im Code erzeugt. three.js © MIT (lib
 HD-Texturen und Himmel stammen aus Higgsfield (Ordner `hf/`).
 
 ![Innenhof](docs/screenshot-hof.png)
+![Flur](docs/screenshot-flur.png)
