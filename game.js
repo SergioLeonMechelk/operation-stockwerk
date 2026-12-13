@@ -3,131 +3,71 @@
 import * as THREE from 'three';
 
 // =====================================================================
-//  KARTE  (1 Zeichen = 1 m)   # Wand  w Fensterwand  c Kiste (Deckung)
-//  p Brüstung  s Treppe  . Boden  E Soldat  H Schwerer  D Drohne
-//  R Verstärkung (Dach)  a Munition  P Start
+//  KARTE – EIN STOCKWERK (1 Zeichen = 1 m)
+//  # Außenwand (Beton)  i Innenwand (Putz)  w Fensterwand  c Kiste  b Sandsäcke
+//  . Boden  o offener Innenhof  E Soldat  H Schwerer  D Drohne
+//  R Durchbruchpunkt Verstärkung  a Munition  P Start  X Evakuierung
 // =====================================================================
-const FH = 3.2, COLS = 24, ROWS = 14;
-const MAPS = [
-  [ // ERDGESCHOSS
-    '####ww####ww####ww######',
-    '#.......#.......#..#####',
-    '#.E..c..#...E...#..#####',
-    'w.......#.......#..#####',
-    '#..c............#..#ss.#',
-    '####.####.c.c...#..#ss.#',
-    'w.......#.......#..#ss.#',
-    '#...E...#...H...#..#ss.#',
-    '#.......####.####..#ss.#',
-    'w..c....#..........#ss.#',
-    '#.......#....E.....#ss.#',
-    '#....a..........c..#...#',
-    '#.P.....#...E..........#',
-    '####ww####ww####ww######',
-  ],
-  [ // 1. OBERGESCHOSS
-    '####ww####ww####ww######',
-    '#.......#.......#..#####',
-    '#..E....#..c....#..#####',
-    'w.......#...E...#......#',
-    '#..c....#.......#..#ss.#',
-    '#.......#..c....#..#ss.#',
-    'w...E....c......#..#ss.#',
-    '#.......#.......#..#ss.#',
-    '####.#######.####..#ss.#',
-    'w.......#..........#ss.#',
-    '#..H....#...E......#ss.#',
-    '#.......#.......a..#...#',
-    '#...E..............#...#',
-    '####ww####ww####ww######',
-  ],
-  [ // 2. OBERGESCHOSS
-    '####ww####ww####ww######',
-    '#....c..#.......#..#####',
-    '#.......#...E...#..#####',
-    'w..E....#.......#......#',
-    '#.......##.##.###..#ss.#',
-    '#..c.....E.........#ss.#',
-    'w.......H...c......#ss.#',
-    '#..................#ss.#',
-    '###.#####.###.###..#ss.#',
-    'w.......#...D...#..#ss.#',
-    '#..E....#.......#..#ss.#',
-    '#....a..#..c....#..#...#',
-    '#.......#....E.....#...#',
-    '####ww####ww####ww######',
-  ],
-  [ // DACH
-    'pppppppppppppppppppppppp',
-    'p..........c.......#####',
-    'pR.....E...........#####',
-    'p.....c................#',
-    'p...c.....E........#ss##',
-    'p.........c........#ss##',
-    'pR.......cc........#ss##',
-    'p....E.............#ss##',
-    'p..c......c........#ss##',
-    'p........D.........#ss##',
-    'pR.......c.......R.#ss##',
-    'p........c.........#####',
-    'p...E..............#####',
-    'pppppppppppppppppppppppp',
-  ],
+const FH = 3.4;
+const MAP = [
+  '####ww####ww######ww####ww######',
+  '#......i.......i.......i.......#',
+  '#..P...i...E...i..c....i...E...#',
+  'w......i.......i.......i.......w',
+  '#..c...i...c...i.......i..c....#',
+  '#.........................H....#',
+  '#...a..i.......i.......i.......#',
+  '#iiii.iiiii.iiiibb..iiiii.iiii.#',
+  '#......b......oooooooo.....c...#',
+  'w..E...b......oooooooo.........w',
+  '#.............oooXoooo...E.....#',
+  '#...c.....R...oooooooo....a....#',
+  '#......b......oo.bb.oo....D....#',
+  '#..E..........oooooooo..c......#',
+  '#.....c..R....oooooooo.....R...#',
+  '####ww####ww######ww####ww######',
 ];
-const FLOOR_NAMES = ['ERDGESCHOSS', '1. OBERGESCHOSS', '2. OBERGESCHOSS', 'DACH'];
-const FLOOR_SHORT = ['EG', '1. OG', '2. OG', 'DACH'];
-const FLOOR_TINT = [new THREE.Color(0xc4c0b6), new THREE.Color(0xd2c4a8), new THREE.Color(0xaab6a2), new THREE.Color(0xb8b2a8)];
-const NFLIGHTS = 3;
-const ST = { x0: 20, zLow: 11, zHigh: 4 }; // Treppenlauf x∈[20,22), steigt von z=11 nach z=4
-
-const WALK = new Set(['.', 'E', 'H', 'D', 'R', 'P', 'a', 's']);
+const COLS = MAP[0].length, ROWS = MAP.length;
+MAP.forEach((r, i) => { if (r.length !== COLS) console.error('Kartenzeile', i, 'hat Länge', r.length); });
+const FLOOR_NAMES = ['STOCKWERK'];
+const FLOOR_SHORT = ['OG'];
+const TINT = new THREE.Color(0xd8d4cc);
+const WALK = new Set(['.', 'E', 'H', 'D', 'R', 'P', 'a', 'o', 'X']);
 function cell(f, x, z) {
-  if (f < 0 || f > 3) return ' ';
-  const r = MAPS[f][Math.floor(z)];
-  if (!r) return ' ';
+  const r = MAP[Math.floor(z)];
+  if (!r || x < 0 || z < 0) return ' ';
   const c = r[Math.floor(x)];
   return c === undefined ? ' ' : c;
 }
 const isWalk = (c) => WALK.has(c);
-const isWallish = (c) => c === '#' || c === 'w' || c === 'p' || c === 'c';
-const floorOf = (y) => Math.max(0, Math.min(3, Math.floor((y + 0.6) / FH)));
-
-function walkBlocked(f, x, z) {
-  if (!isWalk(cell(f, x, z))) return true;
-  if (f < 3 && x > 21.85 && x < 22.15 && z > 4 && z < 11) return true; // Geländer
-  return false;
-}
+const inYard = (x, z) => x >= 14 && x < 22 && z >= 8 && z < 15;
+const isWallish = (c) => c === '#' || c === 'w' || c === 'i' || c === 'c' || c === 'b';
+const floorOf = () => 0;
+function walkBlocked(f, x, z) { return !isWalk(cell(0, x, z)); }
 function blockedR(f, x, z, r = 0.22) {
-  return walkBlocked(f, x - r, z - r) || walkBlocked(f, x + r, z - r) || walkBlocked(f, x - r, z + r) || walkBlocked(f, x + r, z + r);
+  return walkBlocked(0, x - r, z - r) || walkBlocked(0, x + r, z - r) || walkBlocked(0, x - r, z + r) || walkBlocked(0, x + r, z + r);
 }
-function enemyBlocked(f, x, z) {
-  if (f < 3 && x > 19.6) return true;
-  const c = cell(f, x, z);
-  return !isWalk(c) || c === 's' || blockedR(f, x, z, 0.25);
-}
-function heightAt(x, z, curY) {
-  let best = null, bd = 1e9;
-  const consider = (h) => { if (h > curY + 0.7) return; const d = Math.abs(h - curY); if (d < bd) { bd = d; best = h; } };
-  if (x >= ST.x0 && x < ST.x0 + 2 && z >= ST.zHigh && z <= ST.zLow) {
-    for (let f = 0; f < NFLIGHTS; f++) consider(f * FH + FH * (ST.zLow - z) / (ST.zLow - ST.zHigh));
-  }
-  for (let f = 0; f < 4; f++) { const c = cell(f, x, z); if (isWalk(c) && c !== 's') consider(f * FH); }
-  return best;
+function enemyBlocked(f, x, z) { return blockedR(0, x, z, 0.25); }
+function heightAt() { return 0; }
+function isDoorway(x, z) {
+  const c = cell(0, x, z); if (!isWalk(c)) return false;
+  const l = cell(0, x - 1, z), r = cell(0, x + 1, z), u = cell(0, x, z - 1), d = cell(0, x, z + 1);
+  const w = (k) => k === 'i' || k === '#';
+  return (w(l) && w(r)) || (w(u) && w(d));
 }
 // Feste Geometrie für Schüsse / Sichtlinien
 function solidAt(x, y, z) {
   if (y < 0) return true;
   if (x < 0 || x >= COLS || z < 0 || z >= ROWS) return false;
-  const f = Math.floor(y / FH), ly = y - f * FH;
-  if (f >= 4) return f === 4 && ly < 0.2 && x >= 19 && z >= 1 && z < 13; // Dach des Treppenhauses
-  const c = cell(f, x, z);
-  if (ly < 0.05 && c !== ' ' && c !== 's') return true;
+  const c = cell(0, x, z);
+  if (y > FH) return !inYard(x, z) && y < FH + 0.35;
+  if (y < 0.04) return true;
   switch (c) {
-    case '#': return true;
-    case 'w': return ly < 1.0 || ly > 2.1;
-    case 'c': return ly < 0.95;
-    case 'p': return ly < 1.1;
-    default: return false;
+    case '#': case 'i': return true;
+    case 'w': return y < 1.0 || y > 2.15;
+    case 'c': return y < 0.95;
+    case 'b': return y < 1.05;
+    default: return y > 2.25 && isDoorway(x, z);
   }
 }
 const _m0 = new THREE.Vector3(), _m1 = new THREE.Vector3();
@@ -327,7 +267,9 @@ const M = {
   floor: new THREE.MeshLambertMaterial({ map: texFloor, vertexColors: true }),
   ceil: new THREE.MeshLambertMaterial({ map: texCeil, vertexColors: true }),
   crate: new THREE.MeshLambertMaterial({ map: texCrate, vertexColors: true }),
-  metal: new THREE.MeshLambertMaterial({ color: 0x3a3b3d, vertexColors: true }),
+  plaster: new THREE.MeshLambertMaterial({ map: texWall, color: 0xb8c0b0, vertexColors: true }),
+  sandbag: new THREE.MeshLambertMaterial({ color: 0x9a8a68, vertexColors: true }),
+  metal: new THREE.MeshLambertMaterial({ color: 0x55575a, vertexColors: true }),
   lamp: new THREE.MeshBasicMaterial({ color: 0xfff1d0, vertexColors: true }),
   ground: new THREE.MeshLambertMaterial({ map: texGround }),
   ruin: new THREE.MeshLambertMaterial({ color: 0x2c2a29 }),
@@ -353,6 +295,30 @@ const M = {
   vignette: new THREE.MeshBasicMaterial({ color: 0x8a0000, transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false }),
   fire: new THREE.SpriteMaterial({ map: texGlow, color: 0xff8a30, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
 };
+
+// ---------------- Higgsfield-HD-Texturen (mit prozeduralem Rückfall) ----------------
+const texLoader = new THREE.TextureLoader();
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+function loadHF(name, mat, { normal = true, color = 0xffffff, nScale = 0.9 } = {}) {
+  texLoader.load(`hf/${name}.jpg`, (t) => {
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = maxAniso;
+    mat.map = t; mat.color.setHex(color); mat.needsUpdate = true;
+  }, undefined, () => {});
+  if (normal) texLoader.load(`hf/${name}_n.jpg`, (t) => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = maxAniso;
+    mat.normalMap = t; mat.normalScale.set(nScale, nScale); mat.needsUpdate = true;
+  }, undefined, () => {});
+}
+loadHF('wall', M.wall);
+loadHF('plaster', M.plaster);
+loadHF('floor', M.floor);
+loadHF('ceiling', M.ceil, { nScale: 0.6 });
+loadHF('crate', M.crate);
+loadHF('metal', M.metal, { color: 0xbbbbbb });
+loadHF('sandbag', M.sandbag, { nScale: 1.4 });
+loadHF('sandbag', M.uniform, { color: 0x6a7350, nScale: 1.2 });
+loadHF('sandbag', M.uniformDark, { color: 0x3e4232, nScale: 1.2 });
+loadHF('metal', M.heavy, { color: 0x9aa0a8 });
 
 // ---------------- Level-Geometrie ----------------
 class GB {
@@ -401,81 +367,85 @@ function cornerAO(f, cx, cz) {
   return [1, 0.82, 0.68, 0.58, 0.5][n];
 }
 function buildLevel() {
-  const gW = new GB(), gF = new GB(), gC = new GB(), gK = new GB(), gM = new GB(), gL = new GB();
+  const gW = new GB(), gP = new GB(), gF = new GB(), gC = new GB(), gK = new GB(), gM = new GB(), gL = new GB(), gS = new GB();
   const DIRS = { px: [1, 0], nx: [-1, 0], pz: [0, 1], nz: [0, -1] };
-  for (let f = 0; f < 4; f++) {
-    const by = f * FH, tint = FLOOR_TINT[f];
-    for (let z = 0; z < ROWS; z++) for (let x = 0; x < COLS; x++) {
-      const c = cell(f, x, z);
-      const nb = (d) => cell(f, x + DIRS[d][0] + 0.5, z + DIRS[d][1] + 0.5);
-      if (c === '#') {
-        const skip = { py: f < 3, ny: true };
-        for (const d in DIRS) if (nb(d) === '#') skip[d] = true;
-        gW.box(x, by, z, x + 1, by + FH, z + 1, tint, skip, by);
-      } else if (c === 'w') {
-        const skip = { ny: true };
-        for (const d in DIRS) if ('#w'.includes(nb(d))) skip[d] = true;
-        gW.box(x, by, z, x + 1, by + 1.0, z + 1, tint, skip, by);
-        gW.box(x, by + 2.1, z, x + 1, by + FH, z + 1, tint, { ...skip, ny: false, py: true }, by);
-        gM.box(x + 0.02, by + 0.98, z + 0.02, x + 0.98, by + 1.04, z + 0.98, new THREE.Color(0.5, 0.48, 0.45));
-      } else if (c === 'p') {
-        const skip = { ny: true };
-        for (const d in DIRS) if (nb(d) === 'p' || nb(d) === '#') skip[d] = true;
-        gW.box(x, by, z, x + 1, by + 1.1, z + 1, tint, skip, by);
-      } else if (c === 'c') {
-        const h = 0.95, k = 0.07;
-        gK.box(x + k, by, z + k, x + 1 - k, by + h, z + 1 - k, new THREE.Color(1, 1, 1), { ny: true }, null, 1.0);
+  const f = 0, by = 0, tint = TINT, white = new THREE.Color(1, 1, 1);
+  for (let z = 0; z < ROWS; z++) for (let x = 0; x < COLS; x++) {
+    const c = cell(0, x, z);
+    const nb = (d) => cell(0, x + DIRS[d][0] + 0.5, z + DIRS[d][1] + 0.5);
+    if (c === '#' || c === 'i') {
+      // Außenseite Beton, Innenseite Putz: Flächen nach Nachbar-Typ aufteilen
+      for (const d in DIRS) {
+        const n = nb(d); if (n === '#' || n === 'i') continue;
+        const outside = n === ' ';
+        const gb = c === '#' && outside ? gW : gP;
+        const skip = { px: true, nx: true, py: true, ny: true, pz: true, nz: true }; skip[d] = false;
+        gb.box(x, by, z, x + 1, by + FH, z + 1, c === '#' && outside ? white : tint, skip, by);
       }
-      // Boden
-      if ((isWalk(c) && c !== 's') || c === 'c') {
-        const cols = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]].map(([cx, cz]) => { const a = cornerAO(f, cx, cz) * (f === 3 ? 1.05 : 0.9); return [tint.r * a, tint.g * a, tint.b * a]; });
-        gF.quad([[x, by, z], [x + 1, by, z], [x + 1, by, z + 1], [x, by, z + 1]], [0, 1, 0], cols);
+      gW.box(x, FH, z, x + 1, FH + 0.35, z + 1, white, { ny: true }, null); // Dachkante
+    } else if (c === 'w') {
+      const skip = { ny: true };
+      for (const d in DIRS) if ('#iw'.includes(nb(d))) skip[d] = true;
+      gW.box(x, by, z, x + 1, by + 1.0, z + 1, white, skip, by);
+      gW.box(x, by + 2.15, z, x + 1, by + FH + 0.35, z + 1, white, { ...skip, ny: false }, by);
+      gM.box(x - 0.01, by + 0.97, z + 0.35, x + 1.01, by + 1.04, z + 0.65, new THREE.Color(0.8, 0.8, 0.8)); // Fensterbank
+      gM.box(x + 0.47, by + 1.0, z + 0.45, x + 0.53, by + 2.15, z + 0.55, new THREE.Color(0.6, 0.6, 0.6)); // Gitterstab
+    } else if (c === 'c') {
+      const k = 0.07;
+      gK.box(x + k, by, z + k, x + 1 - k, by + 0.95, z + 1 - k, white, { ny: true }, null, 1 / 0.86);
+    } else if (c === 'b') {
+      gS.box(x - 0.02, by, z + 0.15, x + 1.02, by + 1.05, z + 0.85, white, { ny: true }, null, 1.0);
+    }
+    // Boden
+    if (isWalk(c) || c === 'c' || c === 'b') {
+      const cols = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]].map(([cx, cz]) => { const a = cornerAO(f, cx, cz) * (c === 'o' || c === 'X' ? 1.05 : 0.92); return [a, a, a]; });
+      gF.quad([[x, by, z], [x + 1, by, z], [x + 1, by, z + 1], [x, by, z + 1]], [0, 1, 0], cols, 0.4);
+    }
+    // Decke (nicht über dem Innenhof)
+    if (c !== '#' && c !== 'i' && c !== 'w' && !inYard(x, z)) {
+      const cy = FH - 0.002;
+      const cols = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]].map(([cx, cz]) => { const a = cornerAO(f, cx, cz) * 0.85; return [a, a, a]; });
+      gC.quad([[x, cy, z], [x + 1, cy, z], [x + 1, cy, z + 1], [x, cy, z + 1]], [0, -1, 0], cols, 0.5);
+      if (x % 4 === 1 && z % 3 === 1 && !isDoorway(x, z)) gL.box(x + 0.1, cy - 0.05, z + 0.38, x + 0.9, cy, z + 0.62, srnd() < 0.2 ? new THREE.Color(0.18, 0.18, 0.18) : new THREE.Color(1, 0.96, 0.86));
+      // Stirnseite der Decke zum Innenhof
+      for (const d in DIRS) {
+        if (!inYard(x + DIRS[d][0], z + DIRS[d][1])) continue;
+        const skip = { px: true, nx: true, py: true, ny: true, pz: true, nz: true }; skip[d] = false;
+        gW.box(x, FH, z, x + 1, FH + 0.35, z + 1, white, skip, null);
+        skip.ny = false; gW.box(x, FH - 0.25, z, x + 1, FH, z + 1, new THREE.Color(0.7, 0.7, 0.7), { ...skip, ny: true }, null);
       }
-      // Decke
-      if (c !== '#' && c !== 'w' && c !== ' ') {
-        const up = f < 3 ? cell(f + 1, x, z) : ' ';
-        const cover = f < 3 ? (up !== ' ' && up !== 's') : (x >= 19 && z >= 1 && z < 13);
-        if (cover) {
-          const cy = by + FH - 0.002;
-          const cols = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]].map(([cx, cz]) => { const a = cornerAO(f, cx, cz) * 0.8; return [tint.r * a, tint.g * a, tint.b * a]; });
-          gC.quad([[x, cy, z], [x + 1, cy, z], [x + 1, cy, z + 1], [x, cy, z + 1]], [0, -1, 0], cols);
-          if (f < 3 && x % 4 === 2 && z % 3 === 1 && c !== 's') gL.box(x + 0.1, cy - 0.04, z + 0.35, x + 0.9, cy, z + 0.65, (srnd() < 0.25 ? new THREE.Color(0.22, 0.22, 0.22) : new THREE.Color(1, 0.96, 0.86)));
-        }
+      if (c !== 'c' && c !== 'b' && isDoorway(x, z)) { // Türsturz
+        const l = cell(0, x - 1, z);
+        if (l === 'i' || l === '#') gP.box(x, 2.25, z + 0.3, x + 1, FH, z + 0.7, tint, {}, null);
+        else gP.box(x + 0.3, 2.25, z, x + 0.7, FH, z + 1, tint, {}, null);
+        gM.box(x, 2.2, z + 0.28, x + 1, 2.25, z + 0.72, new THREE.Color(0.5, 0.5, 0.5));
       }
-      // Objekte
-      if ('EHDR'.includes(c)) levelSpawns.push({ type: c, f, x: x + 0.5, z: z + 0.5 });
-      if (c === 'a') pickups.push({ f, x: x + 0.5, z: z + 0.5 });
-      if (c === 'P') checkpoints[0] = new THREE.Vector3(x + 0.5, 0, z + 0.5);
-      // Schutt
-      if (isWalk(c) && c !== 's' && srnd() < 0.08) {
-        for (let i = 0; i < 3; i++) {
-          const px = x + srnd() * 0.8 + 0.1, pz = z + srnd() * 0.8 + 0.1, s = 0.05 + srnd() * 0.18;
-          gW.box(px - s, by, pz - s * 0.7, px + s, by + s * 0.8, pz + s * 0.7, new THREE.Color(0.55, 0.53, 0.5), { ny: true });
-        }
+    }
+    if ('EHDR'.includes(c)) levelSpawns.push({ type: c, f: 0, x: x + 0.5, z: z + 0.5 });
+    if (c === 'a') pickups.push({ f: 0, x: x + 0.5, z: z + 0.5 });
+    if (c === 'P') checkpoints[0] = new THREE.Vector3(x + 0.5, 0, z + 0.5);
+    if (c === 'X') G.extractPos.set(x + 0.5, 0, z + 0.5);
+    // Schutt
+    if (isWalk(c) && c !== 'X' && srnd() < 0.1) {
+      for (let i = 0; i < 4; i++) {
+        const px = x + srnd() * 0.8 + 0.1, pz = z + srnd() * 0.8 + 0.1, s = 0.04 + srnd() * 0.16;
+        gW.box(px - s, 0, pz - s * 0.7, px + s, s * 0.7, pz + s * 0.7, new THREE.Color(0.7, 0.68, 0.64), { ny: true });
       }
     }
   }
-  // Treppen
-  const stepN = 14, run = (ST.zLow - ST.zHigh) / stepN;
-  for (let f = 0; f < NFLIGHTS; f++) {
-    for (let k = 0; k < stepN; k++) {
-      const z1 = ST.zLow - k * run, z0 = z1 - run, top = f * FH + (k + 1) * FH / stepN;
-      gF.box(ST.x0, top - 0.42, z0, ST.x0 + 2, top, z1, FLOOR_TINT[f].clone().multiplyScalar(0.85), {}, null);
-    }
-    gM.box(21.96, f * FH, ST.zHigh, 22.04, f * FH + 1.0, ST.zLow, new THREE.Color(0.6, 0.6, 0.6));
-    for (let z = ST.zHigh; z <= ST.zLow; z += 1.75) gM.box(21.97, f * FH, z - 0.03, 22.03, f * FH + 1.0, z + 0.03, new THREE.Color(0.5, 0.5, 0.5));
-  }
-  // Dach des Treppenhauses
-  gW.box(19, 4 * FH, 1, 24, 4 * FH + 0.2, 13, FLOOR_TINT[3], {}, null);
-  for (let f = 1; f < 4; f++) checkpoints[f] = new THREE.Vector3(21, f * FH, 3.5);
-  const meshes = [gW.mesh(M.wall), gF.mesh(M.floor), gC.mesh(M.ceil), gK.mesh(M.crate), gM.mesh(M.metal), gL.mesh(M.lamp)];
-  meshes.forEach((m) => scene.add(m));
+  [gW.mesh(M.wall), gP.mesh(M.plaster), gF.mesh(M.floor), gC.mesh(M.ceil), gK.mesh(M.crate), gM.mesh(M.metal), gL.mesh(M.lamp), gS.mesh(M.sandbag)].forEach((m) => scene.add(m));
 }
 
 // ---------------- Umgebung ----------------
 function buildEnvironment() {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(450, 32, 16), new THREE.MeshBasicMaterial({ map: texSky, side: THREE.BackSide, fog: false, depthWrite: false }));
   sky.position.set(12, 0, 7); sky.renderOrder = -10; scene.add(sky);
+  texLoader.load('hf/sky.jpg', (t) => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+    const R = 420, H = (2 * Math.PI * R) / (t.image.width / t.image.height);
+    const pano = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 64, 1, true), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false }));
+    pano.position.set(16, H * 0.08, 8); pano.renderOrder = -9; scene.add(pano);
+  }, undefined, () => {});
   const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffa050, fog: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   sunGlow.position.copy(sun.position).normalize().multiplyScalar(400).add(new THREE.Vector3(12, -20, 7)); sunGlow.scale.setScalar(120); scene.add(sunGlow);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), M.ground);
@@ -496,7 +466,7 @@ function buildEnvironment() {
   // Autowracks & Sandsäcke ums Gebäude
   for (let i = 0; i < 9; i++) {
     const side = i % 4, t = rnd(0, 1);
-    const cx = side < 2 ? -6 + t * 36 : (side === 2 ? -7 : 31), cz = side === 0 ? -6 : side === 1 ? 20 : -4 + t * 22;
+    const cx = side < 2 ? -6 + t * 44 : (side === 2 ? -7 : 39), cz = side === 0 ? -6 : side === 1 ? 22 : -4 + t * 24;
     gR.box(cx - 1, 0, cz - 2.2, cx + 1, 1.3, cz + 2.2, dark);
     gR.box(cx - 0.9, 1.3, cz - 1, cx + 0.9, 1.9, cz + 1, dark);
   }
@@ -516,7 +486,7 @@ function addFire(pos, size, far = false) {
 }
 // Brennfässer drinnen
 function addBarrels() {
-  const spots = [[1, 6.5, 2.5], [0, 13.5, 11.5], [2, 2.5, 7.5], [1, 11.5, 12.5], [3, 6.5, 9.5]];
+  const spots = [[0, 5.5, 5.5], [0, 20.5, 1.5], [0, 15.5, 13.5], [0, 29.5, 13.5], [0, 2.5, 10.5]];
   const g = new THREE.CylinderGeometry(0.28, 0.28, 0.85, 12);
   const mat = new THREE.MeshLambertMaterial({ color: 0x3b2a1f });
   for (const [f, x, z] of spots) {
@@ -1075,7 +1045,7 @@ const G = {
   state: 'menu', time: 0, hp: 100, ammo: 30, mag: 30, reserve: 150, grenades: 2, reloading: 0, fireCd: 0,
   score: 0, kills: 0, headshots: 0, pf: 0, head: new THREE.Vector3(), lastHurt: -10, vign: 0, moving: false,
   objective: '', cleared: [false, false, false, false], roofWave: 0, waveTimer: 0, startTime: 0, heartT: 0,
-  laserOn: true, xr: false, extractPos: new THREE.Vector3(9, 3 * FH, 7), deaths: 0,
+  laserOn: true, xr: false, extractPos: new THREE.Vector3(17.5, 0, 10.5), deaths: 0, waveSpawning: false,
 };
 const SAVE_KEY = 'opstock_v2';
 const save = JSON.parse(localStorage.getItem(SAVE_KEY) || '{"best":0,"bestTime":0}');
@@ -1087,51 +1057,51 @@ let heli = null;
 function objectiveShort() {
   if (G.state === 'extract') return 'EVAKUIERUNG';
   if (G.state === 'win') return 'ERFOLG';
-  const alive = enemies.filter((e) => e.f === G.pf && e.dying <= 0).length;
+  const alive = floorAlive(0);
   return alive ? `FEINDE ${alive}` : 'GESICHERT';
 }
-function floorAlive(f) { return enemies.filter((e) => e.f === f && e.dying <= 0).length; }
+function floorAlive() { return enemies.filter((e) => e.dying <= 0).length; }
 function checkObjective() {
-  for (let f = 0; f < 3; f++) {
-    if (!G.cleared[f] && floorAlive(f) === 0) {
-      G.cleared[f] = true; G.score += 500;
-      sfx('clear'); toast(FLOOR_NAMES[f] + ' GESICHERT', 'Weiter über das Treppenhaus nach oben', '#9dff8a', 3.5);
-    }
-  }
-  if (G.pf === 3 && G.state === 'play' && floorAlive(3) === 0 && G.waveTimer <= 0) {
-    if (G.roofWave < 2) { G.waveTimer = 3.5; toast('VERSTÄRKUNG!', 'Sie klettern über die Brüstung', '#ff6a3a', 3); sfx('alert'); }
+  if (G.state === 'play' && floorAlive() === 0 && G.waveTimer <= 0 && !G.waveSpawning) {
+    if (G.roofWave === 0 && !G.cleared[0]) { G.cleared[0] = true; G.score += 500; sfx('clear'); }
+    if (G.roofWave < 2) { G.waveTimer = 4; toast('VERSTÄRKUNG!', 'Feinde sprengen sich durch die Wände', '#ff6a3a', 3.5); sfx('alert'); }
     else startExtraction();
   }
   updateObjectiveText();
 }
 function updateObjectiveText() {
-  const next = G.cleared.findIndex((c, i) => !c && i < 3);
-  if (G.state === 'extract') G.objective = 'Zur grünen Rauchmarkierung!';
-  else if (G.pf < 3 && floorAlive(G.pf) > 0) G.objective = 'Säubere das ' + FLOOR_SHORT[G.pf];
-  else if (G.pf < 3) G.objective = 'Treppenhaus → ' + FLOOR_SHORT[G.pf + 1];
-  else G.objective = 'Halte das Dach';
-  if (next === -1 && G.pf < 3) G.objective = 'Treppenhaus → DACH';
+  if (G.state === 'extract') G.objective = 'In den Innenhof zum grünen Rauch!';
+  else if (G.waveTimer > 0) G.objective = 'Verstärkung im Anmarsch';
+  else G.objective = G.roofWave ? `Welle ${G.roofWave}/2 abwehren` : 'Stockwerk säubern';
   hudDirty = true;
 }
 function spawnRoofWave() {
-  G.roofWave++;
+  G.roofWave++; G.waveSpawning = true;
   const pts = levelSpawns.filter((s) => s.type === 'R');
-  const n = 3 + G.roofWave;
+  const n = 3 + G.roofWave * 2;
   for (let i = 0; i < n; i++) {
     const sp = pts[i % pts.length];
     setTimeout(() => {
-      if (G.state !== 'play') return;
-      const e = spawnEnemy({ ...sp, x: sp.x + rnd(-0.3, 0.3), z: sp.z + rnd(-0.3, 0.3) }, { climb: true });
-      e.lastSeen.copy(G.head);
-      if (i === n - 1 && G.roofWave === 2) { e.hp = 280; e.st = STATS.H; }
-    }, i * 900);
+      if (G.state !== 'play') { G.waveSpawning = false; return; }
+      if (i < pts.length) breachFX(new THREE.Vector3(sp.x, 1.2, sp.z));
+      const type = (G.roofWave === 2 && i === n - 1) ? 'H' : (i % 4 === 3 ? 'D' : 'R');
+      const e = spawnEnemy({ ...sp, type, x: sp.x + rnd(-0.3, 0.3), z: sp.z + rnd(-0.3, 0.3) });
+      e.alert = true; e.lastSeen.copy(G.head); e.state = 'search';
+      if (i === n - 1) { G.waveSpawning = false; updateObjectiveText(); }
+    }, 600 + i * 1100);
   }
   toast('WELLE ' + G.roofWave + '/2', '', '#ff6a3a', 2);
 }
+function breachFX(p) {
+  sfx('explode', p); lightFlash(p, 14, 0.25);
+  emit(p, 90, 0xffa040, 6, 0.9); emit(p, 50, 0x9a9080, 3, 1.6, null, 0.6);
+  for (let i = 0; i < 7; i++) puff(p.clone().add(new THREE.Vector3(rnd(-0.8, 0.8), rnd(-0.6, 0.8), rnd(-0.8, 0.8))), rnd(1, 1.8), rnd(2.5, 4.5), 0x5a5550, 0.3);
+  pulse('left', 0.8, 150); pulse('right', 0.8, 150);
+}
 function startExtraction() {
   G.state = 'extract'; sfx('heli');
-  toast('EVAKUIERUNG KOMMT', 'Zur grünen Rauchmarkierung auf dem Dach', '#9dff8a', 4);
-  heli = makeHeli(); heli.position.set(-60, 30, -40); scene.add(heli);
+  toast('EVAKUIERUNG KOMMT', 'Geh in den Innenhof zum grünen Rauch', '#9dff8a', 4);
+  heli = makeHeli(); heli.position.set(G.extractPos.x - 70, 35, G.extractPos.z - 50); scene.add(heli);
   updateObjectiveText();
 }
 function makeHeli() {
@@ -1202,13 +1172,13 @@ function hurtPlayer(dmg, from) {
 }
 function playerDied() {
   G.state = 'dead'; G.deaths++; G.score = Math.max(0, G.score - 200);
-  showMsg('GEFALLEN', [`Etage: ${FLOOR_NAMES[G.pf]}`, `Punkte: ${G.score}  (−200)`, '', '!Abzug: Am Etagen-Checkpoint neu starten'], '#ff4a3a');
+  showMsg('GEFALLEN', [`Punkte: ${G.score}  (−200)`, '', '!Abzug: am Startpunkt neu einsteigen'], '#ff4a3a');
   for (const p of projectiles) scene.remove(p.m); projectiles.length = 0;
 }
 function respawn() {
   const cp = checkpoints[G.pf] || checkpoints[0];
   teleportTo(cp);
-  G.hp = 100; G.reserve = Math.max(G.reserve, 90); G.ammo = G.mag; G.reloading = 0; G.state = G.pf === 3 && floorAlive(3) === 0 && G.roofWave >= 2 ? 'extract' : 'play';
+  G.hp = 100; G.reserve = Math.max(G.reserve, 90); G.ammo = G.mag; G.reloading = 0; G.state = heli ? 'extract' : 'play'; if (G.state === 'play' && floorAlive() === 0) setTimeout(checkObjective, 500);
   for (const e of enemies) if (e.f === G.pf && e.dying <= 0) { e.alert = false; e.state = 'idle'; e.canSee = false; }
   hideMsg(); hudDirty = true; updateObjectiveText();
 }
@@ -1254,7 +1224,7 @@ function explode(p) {
   const dp = G.head.distanceTo(p);
   if (dp < R && lineOfSight(p.clone().setY(p.y + 0.2), G.head)) hurtPlayer(70 * (1 - dp / R), p);
   pulse('left', 1, 200); pulse('right', 1, 200);
-  for (let f = 0; f < 4; f++) if (Math.abs(p.y - f * FH) < FH) alertFloor(f, p, 20);
+  alertFloor(0, p, 20);
 }
 function pulse(hand, v, ms) {
   const c = ctrls.find((o) => o.hand === hand);
@@ -1400,7 +1370,6 @@ function onFloorChange(f) {
   hudDirty = true; updateObjectiveText();
   if (G.state !== 'play') return;
   toast(FLOOR_NAMES[f], floorAlive(f) ? `${floorAlive(f)} Feinde gemeldet` : 'Gesichert', '#ffb347', 2.5);
-  if (f === 3 && floorAlive(3) === 0 && G.roofWave === 0) checkObjective();
 }
 
 // =====================================================================
@@ -1412,18 +1381,18 @@ function resetGame() {
   for (const g of grenades) scene.remove(g.m); grenades.length = 0;
   for (const p of projectiles) scene.remove(p.m); projectiles.length = 0;
   if (heli) { scene.remove(heli); heli = null; }
-  Object.assign(G, { hp: 100, ammo: 30, reserve: 150, grenades: 2, reloading: 0, score: 0, kills: 0, headshots: 0, cleared: [false, false, false, false], roofWave: 0, waveTimer: 0, deaths: 0 });
+  Object.assign(G, { hp: 100, ammo: 30, reserve: 150, grenades: 2, reloading: 0, score: 0, kills: 0, headshots: 0, cleared: [false], roofWave: 0, waveTimer: 0, deaths: 0, waveSpawning: false });
   for (const s of levelSpawns) if (s.type !== 'R') spawnEnemy(s);
   for (const p of pickups) { p.taken = false; p.mesh.visible = true; }
-  rig.rotation.y = G.xr ? Math.PI : 0;
+  rig.rotation.y = 0;
   teleportTo(checkpoints[0]);
   G.pf = 0; hudDirty = true;
 }
 function showBriefing() {
   showMsg('OPERATION STOCKWERK', [
     'Feindliche Einheit hat das Gebäude besetzt.',
-    '!Auftrag: EG, 1. OG und 2. OG säubern,',
-    '!dann das Dach bis zur Evakuierung halten.',
+    '!Auftrag: Stockwerk säubern, zwei Wellen',
+    '!Verstärkung abwehren, dann Evakuierung.',
     'Linker Stick: gehen · Rechter Stick: drehen',
     'Abzug: schießen · A/X: nachladen · B/Y: Laser',
     'Linke Grifftaste halten + werfen: Granate',
@@ -1432,7 +1401,7 @@ function showBriefing() {
 }
 function startGame() {
   G.state = 'play'; G.startTime = G.time; hideMsg();
-  toast('ERDGESCHOSS', `${floorAlive(0)} Feinde gemeldet`, '#ffb347', 3);
+  toast('STOCKWERK STÜRMEN', `${floorAlive()} Feinde gemeldet`, '#ffb347', 3);
   updateObjectiveText(); sfx('alert');
 }
 function win() {
@@ -1507,11 +1476,11 @@ function update(dt) {
   // Evakuierung
   if (heli) {
     heli.userData.rotor.rotation.y += dt * 25;
-    const target = new THREE.Vector3(G.extractPos.x, 3 * FH + 6, G.extractPos.z - 1);
+    const target = new THREE.Vector3(G.extractPos.x, FH + 5.5, G.extractPos.z);
     heli.position.lerp(target, 1 - Math.exp(-0.35 * dt));
     heli.lookAt(target.x, heli.position.y, target.z + 0.01);
     if (Math.random() < dt * 6) puff(G.extractPos.clone().add(new THREE.Vector3(rnd(-0.2, 0.2), 0.3, rnd(-0.2, 0.2))), 0.5, 3, 0x4cff66, 0.8);
-    if (G.state === 'extract' && G.pf === 3 && Math.hypot(G.head.x - G.extractPos.x, G.head.z - G.extractPos.z) < 2.2 && heli.position.distanceTo(target) < 4) win();
+    if (G.state === 'extract' && Math.hypot(G.head.x - G.extractPos.x, G.head.z - G.extractPos.z) < 2.2 && heli.position.distanceTo(target) < 4) win();
   }
   // Fernes Kampfgeschehen
   distantT -= dt;
@@ -1531,8 +1500,7 @@ function update(dt) {
 }
 function updateMarker(dt) {
   let p = null;
-  if (G.state === 'extract') p = G.extractPos.clone().setY(3 * FH + 1.6);
-  else if (G.state === 'play' && G.pf < 3 && floorAlive(G.pf) === 0) p = new THREE.Vector3(21, G.pf * FH + 1.4, 11.6);
+  if (G.state === 'extract') p = G.extractPos.clone().setY(1.8);
   marker.visible = !!p;
   if (p) { marker.position.copy(p); marker.position.y += Math.sin(G.time * 3) * 0.08; marker.rotation.y += dt * 2; }
 }
@@ -1577,16 +1545,16 @@ async function startVR() {
   audio();
   try {
     const session = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] });
-    renderer.xr.setFramebufferScaleFactor(quality === 'hoch' ? 1.2 : 1.0);
+    renderer.xr.setFramebufferScaleFactor(quality === 'ultra' ? 1.5 : 1.25);
     await renderer.xr.setSession(session);
     session.addEventListener('end', () => { G.xr = false; G.state = 'menu'; overlay.classList.remove('hidden'); hideMsg(); });
     enterGame(true);
   } catch (err) { alert('VR konnte nicht gestartet werden: ' + err.message); }
 }
-let quality = localStorage.getItem('opstock_q') || 'normal';
+let quality = localStorage.getItem('opstock_q2') || 'hoch';
 const qBtn = document.getElementById('btnQuality');
 qBtn.textContent = 'Grafik: ' + quality;
-qBtn.onclick = () => { quality = quality === 'normal' ? 'hoch' : 'normal'; localStorage.setItem('opstock_q', quality); qBtn.textContent = 'Grafik: ' + quality; };
+qBtn.onclick = () => { quality = quality === 'ultra' ? 'hoch' : 'ultra'; localStorage.setItem('opstock_q2', quality); qBtn.textContent = 'Grafik: ' + quality; };
 const vrBtn = document.getElementById('btnVR');
 if (navigator.xr) {
   navigator.xr.isSessionSupported('immersive-vr').then((ok) => {
